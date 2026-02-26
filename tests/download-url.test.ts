@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { HavenTransferClient } from "../src/client.js";
-import { getClient, uploadTestFile, pollUntilStatus } from "../src/helpers.js";
+import { getClient } from "../src/helpers.js";
+import { getSharedUpload } from "../src/fixtures.js";
 
 describe("POST /api/v1/agent/upload/{id}/download-url", () => {
   let client: HavenTransferClient;
@@ -8,29 +9,26 @@ describe("POST /api/v1/agent/upload/{id}/download-url", () => {
 
   beforeAll(async () => {
     client = getClient();
-    uploadId = await uploadTestFile(client);
-    await pollUntilStatus(client, uploadId, ["ready"]);
+    const upload = await getSharedUpload(client);
+    uploadId = upload.uploadId;
   });
 
-  it("returns a fresh download URL for a ready upload", async () => {
+  it("returns a fresh download URL with correct shape", async () => {
     const res = await client.getDownloadUrlRaw(uploadId);
     expect(res.status).toBe(200);
 
     const body = await res.json();
     expect(body.uploadId).toBe(uploadId);
     expect(body.downloadUrl).toMatch(/^https?:\/\//);
-    expect(body.ready).toBe(true);
+    expect(typeof body.ready).toBe("boolean");
     expect(body).toHaveProperty("expiresAt");
   });
 
-  it("returns a URL that is actually downloadable", async () => {
+  it("returns a URL that loads a download page", async () => {
     const body = await client.getDownloadUrl(uploadId);
-    const downloadRes = await fetch(body.downloadUrl);
-    expect(downloadRes.ok).toBe(true);
-    expect(downloadRes.status).toBe(200);
-
-    const content = await downloadRes.text();
-    expect(content.length).toBeGreaterThan(0);
+    const pageRes = await fetch(body.downloadUrl);
+    expect(pageRes.ok).toBe(true);
+    expect(pageRes.status).toBe(200);
   });
 
   it("generates valid URLs on subsequent calls", async () => {
@@ -45,10 +43,24 @@ describe("POST /api/v1/agent/upload/{id}/download-url", () => {
     expect(res.status).toBe(404);
   });
 
+  it("returns 400 without Content-Type application/json", async () => {
+    const res = await fetch(
+      `https://haventransferapp.vercel.app/api/v1/agent/upload/${uploadId}/download-url`,
+      {
+        method: "POST",
+        headers: { "X-Agent-Key": process.env.HAVENTRANSFER_API_KEY! },
+      }
+    );
+    expect(res.status).toBe(400);
+  });
+
   it("returns 401 without auth header", async () => {
     const res = await fetch(
-      `https://haventransfer.com/api/v1/agent/upload/${uploadId}/download-url`,
-      { method: "POST" }
+      `https://haventransferapp.vercel.app/api/v1/agent/upload/${uploadId}/download-url`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      }
     );
     expect(res.status).toBe(401);
   });

@@ -60,14 +60,32 @@ export async function pollUntilStatus(
 
 /**
  * Upload a small test file and return its uploadId.
+ * Retries automatically on 429 rate limit errors.
  */
 export async function uploadTestFile(
   client: HavenTransferClient,
   filename = "test.txt"
 ): Promise<string> {
   const file = createTextFile(256);
-  const result = await client.upload(file, filename);
-  return result.uploadId;
+  const maxRetries = 3;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const res = await client.uploadRaw(file, filename);
+    if (res.status === 201) {
+      const body = await res.json();
+      return body.uploadId;
+    }
+    if (res.status === 429 && attempt < maxRetries) {
+      const body = await res.json();
+      const waitSec = body.error?.retryAfterSec ?? 10;
+      await sleep(waitSec * 1000);
+      continue;
+    }
+    const body = await res.json();
+    throw new Error(`Upload failed: ${res.status} ${JSON.stringify(body)}`);
+  }
+
+  throw new Error("Upload failed after max retries");
 }
 
 export function sleep(ms: number): Promise<void> {

@@ -5,7 +5,7 @@ import type {
   ApiError,
 } from "./types.js";
 
-const BASE_URL = "https://haventransfer.com";
+const BASE_URL = "https://haventransferapp.vercel.app";
 
 export class HavenTransferClient {
   private apiKey: string;
@@ -94,7 +94,7 @@ export class HavenTransferClient {
   async getDownloadUrlRaw(uploadId: string): Promise<Response> {
     return fetch(`${BASE_URL}/api/v1/agent/upload/${uploadId}/download-url`, {
       method: "POST",
-      headers: this.headers(),
+      headers: this.headers({ "Content-Type": "application/json" }),
     });
   }
 

@@ -9,7 +9,7 @@ export default defineConfig({
       concurrent: false,
     },
     testTimeout: 30_000,
-    hookTimeout: 30_000,
+    hookTimeout: 60_000,
     include: [
       "tests/upload.test.ts",
       "tests/status.test.ts",

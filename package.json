@@ -14,8 +14,9 @@
     "test:rate-limits": "vitest run tests/rate-limits.test.ts"
   },
   "devDependencies": {
+    "@types/node": "^25.3.1",
+    "dotenv": "^16.4.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.0.0",
-    "dotenv": "^16.4.0"
+    "vitest": "^3.0.0"
   }
 }

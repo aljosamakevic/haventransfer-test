@@ -1,27 +1,20 @@
-import type {
-  UploadResponse,
-  StatusResponse,
-  DownloadUrlResponse,
-  ApiError,
-} from "./types.js";
+import type { UploadResponse, StatusResponse, DownloadUrlResponse, ApiError } from './types.js';
 
-const BASE_URL = "https://haventransferapp.vercel.app";
+const BASE_URL = 'https://haventransferapp.vercel.app';
 
 export class HavenTransferClient {
   private apiKey: string;
 
   constructor(apiKey?: string) {
-    this.apiKey = apiKey ?? process.env.HAVENTRANSFER_API_KEY ?? "";
+    this.apiKey = apiKey ?? process.env.HAVENTRANSFER_API_KEY ?? '';
     if (!this.apiKey) {
-      throw new Error(
-        "API key required: set HAVENTRANSFER_API_KEY env var or pass to constructor"
-      );
+      throw new Error('API key required: set HAVENTRANSFER_API_KEY env var or pass to constructor');
     }
   }
 
   private headers(extra?: Record<string, string>): Record<string, string> {
     return {
-      "X-Agent-Key": this.apiKey,
+      'X-Agent-Key': this.apiKey,
       ...extra,
     };
   }
@@ -39,18 +32,19 @@ export class HavenTransferClient {
     }
   ): Promise<Response> {
     const form = new FormData();
-    const blob = new Blob([file]);
-    form.append("file", blob, filename);
+    const fileCopy = new Uint8Array(file); // copies bytes for both Buffer and Uint8Array
+    const blob = new Blob([fileCopy]);
+    form.append('file', blob, filename);
 
     const headers: Record<string, string> = {
-      "X-Agent-Key": options?.apiKeyOverride ?? this.apiKey,
+      'X-Agent-Key': options?.apiKeyOverride ?? this.apiKey,
     };
     if (options?.idempotencyKey) {
-      headers["Idempotency-Key"] = options.idempotencyKey;
+      headers['Idempotency-Key'] = options.idempotencyKey;
     }
 
     return fetch(`${BASE_URL}/api/v1/agent/upload`, {
-      method: "POST",
+      method: 'POST',
       headers,
       body: form,
     });
@@ -93,8 +87,8 @@ export class HavenTransferClient {
   /** Get fresh download URL. Returns raw Response. */
   async getDownloadUrlRaw(uploadId: string): Promise<Response> {
     return fetch(`${BASE_URL}/api/v1/agent/upload/${uploadId}/download-url`, {
-      method: "POST",
-      headers: this.headers({ "Content-Type": "application/json" }),
+      method: 'POST',
+      headers: this.headers({ 'Content-Type': 'application/json' }),
     });
   }
 
@@ -115,6 +109,6 @@ export class UploadError extends Error {
     public error: ApiError
   ) {
     super(`${status}: ${error.code} - ${error.message}`);
-    this.name = "UploadError";
+    this.name = 'UploadError';
   }
 }
